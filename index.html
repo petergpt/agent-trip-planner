@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Codex Trip Planner 2026</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #171717;
+      --muted: #666;
+      --line: #dedbd4;
+      --paper: #fbfaf7;
+      --panel: #ffffff;
+      --france: #eaf3dc;
+      --sweden: #e7edf8;
+      --poland: #e2f3f4;
+      --travel: #292929;
+      --concert: #bb1e3f;
+      --focus: #2f6fed;
+      --leg-1: #2563eb;
+      --leg-2: #d97706;
+      --leg-3: #059669;
+      --leg-4: #7c3aed;
+      --leg-5: #be123c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    a { color: inherit; }
+
+    .leaflet-container {
+      position: relative;
+      overflow: hidden;
+      background: #d9e8ee;
+      outline: 0;
+    }
+
+    .leaflet-pane,
+    .leaflet-tile,
+    .leaflet-marker-icon,
+    .leaflet-marker-shadow,
+    .leaflet-tile-container,
+    .leaflet-pane > svg,
+    .leaflet-pane > canvas,
+    .leaflet-image-layer,
+    .leaflet-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+
+    .leaflet-container img {
+      max-width: none !important;
+      max-height: none !important;
+    }
+
+    .leaflet-tile {
+      width: 256px;
+      height: 256px;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .leaflet-pane { z-index: 400; }
+    .leaflet-tile-pane { z-index: 200; }
+    .leaflet-overlay-pane { z-index: 400; }
+    .leaflet-marker-pane { z-index: 600; }
+    .leaflet-tooltip-pane { z-index: 650; }
+
+    .leaflet-tooltip {
+      position: absolute;
+      padding: 3px 6px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(20, 20, 20, 0.18);
+      border-radius: 5px;
+      color: #1f1f1f;
+      font-size: 11px;
+      line-height: 1;
+      white-space: nowrap;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+      pointer-events: none;
+    }
+
+    .leaflet-interactive { cursor: pointer; }
+
+    .leg-arrow {
+      position: absolute;
+      width: 28px !important;
+      height: 28px !important;
+      background: transparent;
+      border: 0;
+      pointer-events: none;
+    }
+
+    .leg-arrow span {
+      position: absolute;
+      inset: 0;
+      color: inherit;
+      transform-origin: center;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.26));
+    }
+
+    .leg-arrow span::before {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 13px;
+      width: 16px;
+      height: 3px;
+      border-radius: 99px;
+      background: currentColor;
+    }
+
+    .leg-arrow span::after {
+      content: "";
+      position: absolute;
+      right: 4px;
+      top: 8px;
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 8px solid currentColor;
+    }
+
+    .page {
+      width: min(1500px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 22px 0 24px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 1;
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+
+    .option-bar {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .option-button {
+      appearance: none;
+      text-align: left;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 9px 10px;
+      color: inherit;
+      cursor: pointer;
+      min-height: 62px;
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "name total"
+        "range total";
+      align-items: center;
+      gap: 3px 8px;
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .option-button::before {
+      content: none;
+    }
+
+    .option-button:hover {
+      border-color: #9f9a91;
+      transform: translateY(-1px);
+    }
+
+    .option-button.active {
+      border-color: var(--focus);
+      box-shadow: 0 0 0 2px rgba(47, 111, 237, 0.12);
+    }
+
+    .option-name {
+      grid-area: name;
+      font-weight: 750;
+      font-size: 14px;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .option-total {
+      grid-area: total;
+      font-size: 15px;
+      color: #333;
+      font-weight: 800;
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .option-range {
+      grid-area: range;
+      color: var(--muted);
+      font-weight: 650;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .option-meta {
+      display: none;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: minmax(310px, 0.78fr) minmax(430px, 0.96fr) minmax(440px, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .map-wrap {
+      display: grid;
+      grid-template-rows: 390px 1fr;
+      gap: 0;
+      min-height: 610px;
+    }
+
+    #map {
+      height: 390px;
+      width: 100%;
+      background: #edf0ec;
+    }
+
+    .step-list {
+      display: grid;
+      align-content: start;
+      gap: 0;
+      padding: 10px 12px 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 9px;
+      padding: 8px 0;
+      border-top: 1px solid var(--line);
+      color: #2d2d2d;
+      font-size: 13px;
+    }
+
+    .step:first-child { border-top: 0; }
+
+    .step-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 99px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: var(--leg-color, var(--ink));
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .step-main {
+      min-width: 0;
+    }
+
+    .step-title {
+      font-weight: 760;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .step-date {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .calendar-panel {
+      padding: 12px;
+      min-height: 610px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .micro {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #444;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(0,0,0,0.08);
+      display: inline-block;
+    }
+
+    .months {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .months.single {
+      grid-template-columns: 1fr;
+    }
+
+    .months.range {
+      grid-template-columns: 1fr;
+    }
+
+    .month h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 750;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-right: 0;
+      background: #fff;
+    }
+
+    .dow,
+    .day {
+      min-width: 0;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dow {
+      padding: 6px 4px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      background: #f7f5f0;
+    }
+
+    .day {
+      min-height: 82px;
+      padding: 6px;
+      font-size: 12px;
+      position: relative;
+    }
+
+    .range .day {
+      min-height: 92px;
+    }
+
+    .day.empty { background: #faf9f5; }
+    .day.france { background: var(--france); }
+    .day.sweden { background: var(--sweden); }
+    .day.poland { background: var(--poland); }
+
+    .date-num {
+      color: #333;
+      font-weight: 650;
+      margin-bottom: 4px;
+    }
+
+    .month-label {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-left: 3px;
+    }
+
+    .pill {
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      padding: 2px 5px;
+      margin-top: 3px;
+      border-radius: 5px;
+      font-size: 11px;
+      line-height: 1.2;
+      color: white;
+      background: var(--travel);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill.travel { background: var(--leg-color, var(--travel)); }
+    .pill.concert { background: var(--concert); }
+
+    .flights-panel {
+      padding: 12px;
+      min-height: 610px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .flight-list {
+      display: grid;
+      gap: 7px;
+    }
+
+    .flight {
+      display: grid;
+      grid-template-columns: 24px 66px minmax(0, 1fr) minmax(64px, auto);
+      gap: 7px;
+      align-items: center;
+      padding: 7px 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .flight:first-child { border-top: 0; }
+    .flight:hover .flight-title { text-decoration: underline; }
+
+    .flight.visa-step {
+      padding: 6px 0 8px;
+      margin-bottom: 2px;
+    }
+
+    .flight.visa-step:hover .flight-title {
+      text-decoration: none;
+    }
+
+    .visa-step .flight-mark {
+      background: var(--travel);
+    }
+
+    .step-links {
+      grid-column: 3 / 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: -6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .step-links a {
+      color: #3d3d3d;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .flight-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 99px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: var(--leg-color, var(--ink));
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .date {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 650;
+    }
+
+    .flight-main {
+      min-width: 0;
+      line-height: 1.25;
+    }
+
+    .flight-title {
+      display: block;
+      font-weight: 750;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .flight-detail {
+      display: block;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: normal;
+      font-size: 12px;
+      line-height: 1.22;
+    }
+
+    .connection-note {
+      display: block;
+      color: #444;
+      font-size: 12px;
+      margin-top: 2px;
+      white-space: normal;
+      line-height: 1.22;
+    }
+
+    .airport-warning {
+      color: #b4232d;
+      font-weight: 800;
+    }
+
+    .price {
+      font-weight: 800;
+      font-size: 15px;
+      white-space: nowrap;
+      text-align: right;
+      display: grid;
+      gap: 1px;
+      justify-items: end;
+      line-height: 1.1;
+    }
+
+    .price small {
+      font-size: 11px;
+      font-weight: 750;
+      color: var(--muted);
+    }
+
+    .alt {
+      display: none;
+      grid-column: 3 / 5;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: -4px;
+      line-height: 1.35;
+    }
+
+    .flight-total {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .flight-total strong {
+      color: var(--ink);
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    @media (max-width: 1120px) {
+      .option-bar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .map-wrap,
+      .calendar-panel,
+      .flights-panel {
+        min-height: 0;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(100vw - 20px, 680px);
+        padding-top: 16px;
+      }
+
+      .option-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .option-button {
+        min-height: 54px;
+      }
+
+      header {
+        align-items: flex-start;
+      }
+
+      .map-wrap {
+        grid-template-rows: 300px auto;
+      }
+
+      #map { height: 300px; }
+
+      .months,
+      .months.single {
+        grid-template-columns: 1fr;
+      }
+
+      .day {
+        min-height: 66px;
+        padding: 4px;
+      }
+
+      .range .day {
+        min-height: 72px;
+      }
+
+      .pill {
+        font-size: 10px;
+        padding: 2px 4px;
+      }
+
+      .flight {
+        grid-template-columns: 24px 60px minmax(0, 1fr) auto;
+        gap: 8px;
+      }
+
+    }
+
+    @media (max-width: 480px) {
+      .option-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1 id="pageTitle">Codex Trip Planner 2026</h1>
+    </header>
+
+    <div class="option-bar" id="optionBar"></div>
+
+    <section class="shell">
+      <div class="panel map-wrap">
+        <div id="map" aria-label="Route map"></div>
+        <div class="step-list" id="stepList"></div>
+      </div>
+
+      <div class="panel calendar-panel">
+        <div class="section-title">
+          <h2 id="calendarTitle">Calendar</h2>
+          <span class="micro" id="calendarMeta"></span>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="months" id="months"></div>
+      </div>
+
+      <div class="panel flights-panel">
+        <div class="section-title">
+          <h2>Steps</h2>
+          <span class="micro" id="flightMeta"></span>
+        </div>
+        <div class="flight-list" id="flightList"></div>
+        <div class="flight-total" id="flightTotal"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="./trip-data.js"></script>
+  <script>
+    const tripData = window.TRIP_DATA;
+    if (!tripData) {
+      throw new Error("Missing trip-data.js. Load trip-data.js before the planner script.");
+    }
+
+    const { places, legColors, hotelEstimate, anchorEventDate, connectionNotes, copy, options } = tripData;
+    let active = options.find((option) => option.id === "clean-loop") || options[0];
+    let map;
+    let mapLayers = [];
+
+    function text(key) {
+      return copy[key];
+    }
+
+    function optionName(option) {
+      return `${option.name} (${tripDays(option)})`;
+    }
+
+    function optionRange(option) {
+      return option.range;
+    }
+
+    function placeLabel(name) {
+      return copy.places[name] || name;
+    }
+
+    function dateObj(iso) {
+      const [year, month, day] = iso.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function isoDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatShortDate(iso) {
+      return dateObj(iso).toLocaleDateString(copy.locale, { day: "numeric", month: "short" });
+    }
+
+    function formatFlightDate(iso) {
+      return dateObj(iso).toLocaleDateString(copy.locale, { weekday: "short", day: "numeric", month: "short" });
+    }
+
+    function translateRouteTitle(route) {
+      return route.split(" -> ").map((part) => placeLabel(part)).join(" -> ");
+    }
+
+    function translateFlightDetail(detail) {
+      return detail;
+    }
+
+    function translateAlt(alt) {
+      return alt;
+    }
+
+    function connectionLine(detail) {
+      return connectionNotes[detail]?.en || "";
+    }
+
+    function airportCodes(detail) {
+      const match = detail.match(/\b([A-Z]{3})-([A-Z]{3})\b/);
+      return match ? { from: match[1], to: match[2] } : undefined;
+    }
+
+    function airportSwitchLine(option, index) {
+      const nextFlight = option.flights[index + 1];
+      if (!nextFlight || option.route[index + 1] !== "Paris") return "";
+      const currentCodes = airportCodes(option.flights[index][2]);
+      const nextCodes = airportCodes(nextFlight[2]);
+      if (!currentCodes || !nextCodes || currentCodes.to === nextCodes.from) return "";
+      return `${text("airportSwitch")}: ${currentCodes.to} -> ${nextCodes.from}`;
+    }
+
+    function datesBetween(start, end) {
+      const out = [];
+      const current = dateObj(start);
+      const last = dateObj(end);
+      while (current <= last) {
+        out.push(isoDate(current));
+        current.setDate(current.getDate() + 1);
+      }
+      return out;
+    }
+
+    function moneyValue(value) {
+      return Number(String(value).replace(/[$,]/g, ""));
+    }
+
+    function formatUSD(value) {
+      return `$${Math.round(value).toLocaleString("en-US")}`;
+    }
+
+    function tripDays(option) {
+      const { start, end } = optionBounds(option);
+      const days = Math.round((end - start) / 86400000) + 1;
+      return `${days}d`;
+    }
+
+    function franceHotelNights(option) {
+      return option.stays
+        .filter(([, , type]) => type === "france")
+        .reduce((sum, [start, end]) => sum + datesBetween(start, end).length, 0);
+    }
+
+    function hotelCost(option) {
+      return franceHotelNights(option) * hotelEstimate.nightlyUsd;
+    }
+
+    function tripTotal(option) {
+      return formatUSD(moneyValue(option.total) + hotelCost(option));
+    }
+
+    function nightWord(nights) {
+      return nights === 1 ? text("night") : text("nights");
+    }
+
+    function addDays(iso, days) {
+      const date = dateObj(iso);
+      date.setDate(date.getDate() + days);
+      return isoDate(date);
+    }
+
+    function hotelNightsForLeg(option, index) {
+      if (option.route[index + 1] !== "Paris") return 0;
+      const travelDate = option.travels[index][0];
+      const possibleStarts = new Set([travelDate, addDays(travelDate, 1)]);
+      const stay = option.stays.find(([start, , type]) => type === "france" && possibleStarts.has(start));
+      return stay ? datesBetween(stay[0], stay[1]).length : 0;
+    }
+
+    function hotelLine(option, index) {
+      const nights = hotelNightsForLeg(option, index);
+      if (!nights) return "";
+      return `+${formatUSD(nights * hotelEstimate.nightlyUsd)} ${text("hotelAdd")} · ${nights} ${nightWord(nights)}`;
+    }
+
+    function makeCalendarEvents(option) {
+      const events = {};
+      option.stays.forEach(([start, end, type]) => {
+        datesBetween(start, end).forEach((date) => {
+          events[date] = events[date] || { type, pills: [] };
+          events[date].type = type;
+        });
+      });
+      option.travels.forEach(([date, label], index) => {
+        events[date] = events[date] || { type: "", pills: [] };
+        events[date].pills.push({ label, kind: "travel", color: legColors[index % legColors.length] });
+      });
+      events[anchorEventDate] = events[anchorEventDate] || { type: "sweden", pills: [] };
+      events[anchorEventDate].pills.push({ label: text("concert"), kind: "concert" });
+      return events;
+    }
+
+    function renderVisa() {
+      document.documentElement.lang = "en";
+      document.title = text("pageTitle");
+      document.getElementById("pageTitle").textContent = text("pageTitle");
+      document.getElementById("legend").innerHTML = `
+        <span><i class="swatch" style="background: var(--france)"></i>${copy.stayLabels.france}</span>
+        <span><i class="swatch" style="background: var(--sweden)"></i>${copy.stayLabels.sweden}</span>
+        <span><i class="swatch" style="background: var(--poland)"></i>${copy.stayLabels.poland}</span>
+        <span><i class="swatch" style="background: var(--travel)"></i>${text("travel")}</span>
+        <span><i class="swatch" style="background: var(--concert)"></i>${text("concert")}</span>
+      `;
+    }
+
+    function renderOptionButtons() {
+      const bar = document.getElementById("optionBar");
+      bar.innerHTML = options.map((option, index) => `
+        <button class="option-button ${option.id === active.id ? "active" : ""}" data-option="${option.id}">
+          <span class="option-name">${optionName(option)}</span>
+          <span class="option-range">${optionRange(option)}</span>
+          <span class="option-total">${tripTotal(option)}</span>
+        </button>
+      `).join("");
+      bar.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          active = options.find((option) => option.id === button.dataset.option);
+          render();
+        });
+      });
+    }
+
+    function renderRoute() {
+      const legs = active.route.slice(0, -1).map((name, index) => ({
+        from: name,
+        to: active.route[index + 1],
+        date: active.travels[index]?.[0],
+        label: active.travels[index]?.[1],
+        color: legColors[index % legColors.length]
+      }));
+
+      document.getElementById("stepList").innerHTML = legs.map((leg, index) => `
+        <div class="step" style="--leg-color: ${leg.color}">
+          <span class="step-mark">${index + 1}</span>
+          <span class="step-main">
+            <span class="step-title">${placeLabel(leg.from)} -> ${placeLabel(leg.to)}</span>
+            <span class="step-date">${formatShortDate(leg.date)} · ${leg.label}</span>
+          </span>
+        </div>
+      `).join("");
+    }
+
+    function renderMonth(monthKey, events) {
+      const [year, month] = monthKey.split("-").map(Number);
+      const first = new Date(year, month - 1, 1);
+      const last = new Date(year, month, 0);
+      const monthName = first.toLocaleString(copy.locale, { month: "long", year: "numeric" });
+      const blanks = Array(first.getDay()).fill("");
+      const days = Array.from({ length: last.getDate() }, (_, index) => index + 1);
+      const cells = [...blanks, ...days];
+      const weekdays = ["S", "M", "T", "W", "T", "F", "S"];
+
+      return `
+        <div class="month">
+          <h3>${monthName}</h3>
+          <div class="grid">
+            ${weekdays.map((day) => `<div class="dow">${day}</div>`).join("")}
+            ${cells.map((day) => {
+              if (!day) return `<div class="day empty"></div>`;
+              const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+              const event = events[iso];
+              const type = event?.type || "";
+              const pills = event?.pills || [];
+              return `
+                <div class="day ${type}">
+                  <div class="date-num">${day}</div>
+                  ${type ? `<div class="micro">${copy.stayLabels[type]}</div>` : ""}
+                  ${pills.map((pill) => `<span class="pill ${pill.kind === "concert" ? "concert" : "travel"}" style="${pill.color ? `--leg-color: ${pill.color}` : ""}">${pill.label}</span>`).join("")}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function optionBounds(option) {
+      const allDates = [
+        ...option.stays.flatMap(([start, end]) => [start, end]),
+        ...option.travels.map(([date]) => date),
+        anchorEventDate
+      ].map(dateObj);
+      return {
+        start: new Date(Math.min(...allDates)),
+        end: new Date(Math.max(...allDates))
+      };
+    }
+
+    function renderRangeCalendar(option, events) {
+      const { start, end } = optionBounds(option);
+      const first = new Date(start);
+      first.setDate(first.getDate() - first.getDay());
+      const last = new Date(end);
+      last.setDate(last.getDate() + (6 - last.getDay()));
+      const weekdays = ["S", "M", "T", "W", "T", "F", "S"];
+      const days = [];
+      const current = new Date(first);
+      while (current <= last) {
+        days.push(new Date(current));
+        current.setDate(current.getDate() + 1);
+      }
+      return `
+        <div class="month range-month">
+          <h3>${formatShortDate(isoDate(start))} - ${formatShortDate(isoDate(end))}</h3>
+          <div class="grid">
+            ${weekdays.map((day) => `<div class="dow">${day}</div>`).join("")}
+            ${days.map((date) => {
+              const iso = isoDate(date);
+              const event = events[iso];
+              const type = event?.type || "";
+              const pills = event?.pills || [];
+              const isFirstOfMonth = date.getDate() === 1 || iso === isoDate(start);
+              const monthLabel = date.toLocaleDateString(copy.locale, { month: "short" });
+              return `
+                <div class="day ${type}">
+                  <div class="date-num">${date.getDate()}${isFirstOfMonth ? `<span class="month-label">${monthLabel}</span>` : ""}</div>
+                  ${type ? `<div class="micro">${copy.stayLabels[type]}</div>` : ""}
+                  ${pills.map((pill) => `<span class="pill ${pill.kind === "concert" ? "concert" : "travel"}" style="${pill.color ? `--leg-color: ${pill.color}` : ""}">${pill.label}</span>`).join("")}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCalendar() {
+      const events = makeCalendarEvents(active);
+      document.getElementById("calendarTitle").textContent = optionName(active);
+      document.getElementById("calendarMeta").textContent = `${optionRange(active)} · ${tripTotal(active)} ${text("estimated")}`;
+      const months = document.getElementById("months");
+      months.className = `months ${active.months.length === 1 ? "single" : "range"}`;
+      months.innerHTML = active.months.length === 1
+        ? active.months.map((month) => renderMonth(month, events)).join("")
+        : renderRangeCalendar(active, events);
+    }
+
+    function renderFlights() {
+      document.querySelector(".flights-panel h2").textContent = text("stepsHeading");
+      document.getElementById("flightMeta").textContent = text("stepsMeta");
+      const visaStep = `
+        <div class="flight visa-step">
+          <span class="flight-mark">0</span>
+          <span class="date">${text("visaDate")}</span>
+          <span class="flight-main">
+            <span class="flight-title">${text("visaStepTitle")}</span>
+            <span class="flight-detail">${text("visaStepDetail")}</span>
+          </span>
+          <span class="price"></span>
+          <span class="step-links">
+            ${text("visaLinks").map(([label, href]) => `<a href="${href}" target="_blank" rel="noreferrer">${label}</a>`).join("")}
+          </span>
+        </div>
+      `;
+      const flightSteps = active.flights.map(([date, route, detail, price, alt, url], index) => `
+        <a class="flight" href="${url}" target="_blank" rel="noreferrer" style="--leg-color: ${legColors[index % legColors.length]}">
+          <span class="flight-mark">${index + 1}</span>
+          <span class="date">${formatFlightDate(active.travels[index][0])}</span>
+          <span class="flight-main">
+            <span class="flight-title">${translateRouteTitle(route)}</span>
+            <span class="flight-detail">${translateFlightDetail(detail)}</span>
+            ${alt ? `<span class="connection-note">${translateAlt(alt)}</span>` : ""}
+            ${connectionLine(detail) ? `<span class="connection-note">${connectionLine(detail)}</span>` : ""}
+            ${airportSwitchLine(active, index) ? `<span class="connection-note airport-warning">${airportSwitchLine(active, index)}</span>` : ""}
+          </span>
+          <span class="price">
+            <span>${price}</span>
+            ${hotelLine(active, index) ? `<small>${hotelLine(active, index)}</small>` : ""}
+          </span>
+        </a>
+      `).join("");
+      document.getElementById("flightList").innerHTML = visaStep + flightSteps;
+      document.getElementById("flightTotal").innerHTML = `
+        <span>${text("totalLabel")}</span>
+        <strong>${tripTotal(active)}</strong>
+      `;
+    }
+
+    function initMap() {
+      if (!window.L) {
+        document.getElementById("map").textContent = active.route.join(" -> ");
+        return;
+      }
+      map = L.map("map", {
+        zoomControl: false,
+        attributionControl: false,
+        scrollWheelZoom: false
+      });
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 9
+      }).addTo(map);
+    }
+
+    function midpoint(from, to) {
+      return [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+    }
+
+    function mapAngle(from, to) {
+      const a = map.latLngToLayerPoint(from);
+      const b = map.latLngToLayerPoint(to);
+      return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    }
+
+    function renderMap() {
+      if (!map) return;
+      map.invalidateSize();
+      mapLayers.forEach((layer) => map.removeLayer(layer));
+      mapLayers = [];
+      const coords = active.route.map((place) => places[place]);
+      const fullLine = L.polyline(coords, { opacity: 0, weight: 1 }).addTo(map);
+      mapLayers.push(fullLine);
+      const segments = coords.slice(0, -1).map((from, index) => ({
+        from,
+        to: coords[index + 1],
+        color: legColors[index % legColors.length]
+      }));
+      segments.forEach(({ from, to, color }) => {
+        const line = L.polyline([from, to], { color, weight: 5, opacity: 0.86 }).addTo(map);
+        mapLayers.push(line);
+      });
+      [...new Set(active.route)].forEach((name) => {
+        const marker = L.circleMarker(places[name], {
+          radius: name === "Tbilisi" ? 6 : 5,
+          color: "#232323",
+          weight: 2,
+          fillColor: "#ffffff",
+          fillOpacity: 1
+        }).bindTooltip(placeLabel(name), {
+          permanent: true,
+          direction: "top",
+          offset: [0, -6],
+          className: "map-label"
+        }).addTo(map);
+        mapLayers.push(marker);
+      });
+      map.fitBounds(fullLine.getBounds(), { padding: [22, 22], maxZoom: 4 });
+      segments.forEach(({ from, to, color }) => {
+        const angle = mapAngle(from, to);
+        const arrow = L.marker(midpoint(from, to), {
+          icon: L.divIcon({
+            className: "leg-arrow",
+            html: `<span style="color:${color}; transform: rotate(${angle}deg)"></span>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14]
+          })
+        }).addTo(map);
+        mapLayers.push(arrow);
+      });
+    }
+
+    function render() {
+      renderVisa();
+      renderOptionButtons();
+      renderRoute();
+      renderCalendar();
+      renderFlights();
+      renderMap();
+    }
+
+    initMap();
+    render();
+    setTimeout(() => {
+      if (map) {
+        map.invalidateSize();
+        renderMap();
+      }
+    }, 250);
+  </script>
+</body>
+</html>
